@@ -1,0 +1,331 @@
+{
+  "name": "(Use file abstract) 1. Generate abstracts",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        500
+      ],
+      "id": "71c868b5-5d9c-4c7f-9049-30400299481f",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/data/長照法規/長照法規檔案摘要.json",
+        "dataPropertyName": "=data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        640,
+        400
+      ],
+      "id": "ce3906f1-e2bb-4386-8592-dbc618b9460a",
+      "name": "Write Files to Disk"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        400
+      ],
+      "id": "a6f23966-4042-49ac-88f9-7aaa0493d7b9",
+      "name": "Convert to json File"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/長照法規/*.pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        400
+      ],
+      "id": "ca7a2658-5739-468e-a779-f7312c52f7d0",
+      "name": "Read pdf"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -540,
+        500
+      ],
+      "id": "552ff673-3666-4892-91a4-1ae1267e6237",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "output = []\nfor item in items: \n  abstract = item[\"json\"][\"output\"]\n  abstract = abstract.replace('\\n', '')  # 移除換行符 ('\\n')\n  output.append({\n        \"json\": {\n            \"abstract\": abstract\n        }\n    })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        500
+      ],
+      "id": "48c34ff2-0356-4d4f-a0c3-5d98aed11c5b",
+      "name": "整理摘要, 移除 '\\n'"
+    },
+    {
+      "parameters": {
+        "model": "gemma3:27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        740
+      ],
+      "id": "fdb8e6e1-b565-4299-9ce4-8ae69cbdf316",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "9IEwoUHReN06saZF",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1400,
+        400
+      ],
+      "id": "d88e3a9e-cfd1-4268-b786-627b64a7860b",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "output = []\nfor item in items: \n    text = item['json'][\"text\"]\n    text = text.replace('\\n', '  ')  # 移除換行符 ('\\n')\n    text = text.replace('\\\"', '  ')  # 移除\" ('\\\"') 否則進LLM會報錯\n    prompt = \"你是長照法規的專家,幫我讀這個長照法規的文章,整理成 500 字的繁體中文摘要, 條列說明各種服務項目的規定需求,如果文章是文字表格, 請讀取表格攔(column)與列(row)的關係, 通常攔為機構類別, 列為服務項目類別, 內容則為特定機構的特定服務項目的法規規範:\" + text\n    output.append({\n        \"json\": {\n            \"prompt\": prompt\n        }\n    })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -740,
+        500
+      ],
+      "id": "adbb738a-4efb-4a41-8de3-c82a2c0effc1",
+      "name": "組成 prompt"
+    },
+    {
+      "parameters": {
+        "content": "## prompt = \"你是長照法規的專家,幫我讀這個長照法規的文章,整理成 ... 字的繁體中文摘要, 條列說明各種服務項目的規定需求,如果文章是文字表格, 請讀取表格攔(column)與列(row)的關係, 通常攔為機構類別, 列為服務項目類別, 內容則為特定機構的特定服務項目的法規規範: \" + text",
+        "height": 260,
+        "width": 520
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1100,
+        680
+      ],
+      "typeVersion": 1,
+      "id": "7b704112-93c3-40f9-a452-bccd2358afee",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        20,
+        400
+      ],
+      "id": "35508185-8a79-4739-8265-f587a25d90b2",
+      "name": "Merge metadata 與摘要"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "total_items = len(items)\n#merge 時 filename 是 input1, 摘要是 input2\n# 檢查是否為2的倍數\nif total_items % 2 != 0:\n    raise ValueError(\"items 數量必須是2的倍數，才能一一對應\")\n  \noutput = []\npartition = total_items // 2\nfor idx in range(partition):\n  fileName = items[idx]['json']['fileName']\n  abstract = items[idx+partition][\"json\"][\"abstract\"]\n  output.append({'json':{\n      \"fileName\": fileName,\n      \"abstract\": abstract,\n    }\n  })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        400
+      ],
+      "id": "ee32655e-575e-4b11-b61d-c1bca16b99dc",
+      "name": "結合 metadata 與摘要"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "output = []\nfor item in items: \n    directory = item[\"json\"][\"directory\"]\n    fileName = item['json'][\"fileName\"]\n    fileSize = item[\"json\"][\"fileSize\"]\n    output.append({\n        \"json\": {\n            \"fileName\": fileName,\n            \"directory\": directory,\n            \"fileSize\": fileSize\n        }\n    })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -960,
+        320
+      ],
+      "id": "2e7bab03-b0f2-4bbd-87ca-f325f739419b",
+      "name": "讀 file name"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "組成 prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to json File": {
+      "main": [
+        [
+          {
+            "node": "Write Files to Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pdf": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "讀 file name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "整理摘要, 移除 '\\n'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理摘要, 移除 '\\n'": {
+      "main": [
+        [
+          {
+            "node": "Merge metadata 與摘要",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "組成 prompt": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge metadata 與摘要": {
+      "main": [
+        [
+          {
+            "node": "結合 metadata 與摘要",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "讀 file name": {
+      "main": [
+        [
+          {
+            "node": "Merge metadata 與摘要",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "結合 metadata 與摘要": {
+      "main": [
+        [
+          {
+            "node": "Convert to json File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bd761d77-b435-487b-84a9-a7a6025bca18",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc4d2ffaadbec050bef7ceddb84adaae0e987f159eb5cf6859d0d0e50935d512"
+  },
+  "id": "TkJfaTu4sbAEyhAE",
+  "tags": []
+}

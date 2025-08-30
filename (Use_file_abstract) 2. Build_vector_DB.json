@@ -1,0 +1,276 @@
+{
+  "name": "(Use file abstract) 2. Build vector DB",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1400,
+        400
+      ],
+      "id": "d4ef21d5-65e6-45a6-9c29-c9b3a814aa79",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -980,
+        400
+      ],
+      "id": "937b712c-b305-4dd8-b3f5-4c118f347b22",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/data/長照法規/長照法規1.json",
+        "dataPropertyName": "=data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        540,
+        420
+      ],
+      "id": "7203b936-971d-48df-9a46-d824fa408b8c",
+      "name": "Write Files to Disk"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        360,
+        420
+      ],
+      "id": "8e7f75b6-98b5-4bbe-b299-874a633618de",
+      "name": "Convert to json File"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "total_items = len(items)\n#input1 = (file name + 摘要)\n#input2 = 摘要 embeddings\n# 檢查是否為2的倍數\nif total_items % 2 != 0:\n    raise ValueError(\"items 數量必須是3的倍數，才能一一對應\")\n  \noutput = []\npartition = total_items // 2\nfor idx in range(partition):\n  fileName = items[idx]['json']['fileName']\n  abstract = items[idx][\"json\"][\"abstract\"]\n  embedding = items[idx+partition][\"json\"][\"embedding\"]\n  output.append({'json':{\n      \"fileName\": fileName,\n      \"abstract\": abstract,\n      \"embedding\": embedding,\n    }\n  })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        420
+      ],
+      "id": "f48c1ee1-09a8-4412-9d22-4dbe4f3aa03d",
+      "name": "metadata +摘要+embedding vectors"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        -60,
+        420
+      ],
+      "id": "b2ff0a04-5b17-4832-b6f6-a92b42caa56f",
+      "name": "Merge embedding vectors"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer  "
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\":  \"text-embedding-3-small\",\n  \"input\": \"{{ $json.abstract }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -520,
+        500
+      ],
+      "id": "4b1abddc-f59a-460c-8251-5c6c531e7f6f",
+      "name": "Call OpenAI embeddimg model"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "new_items = items[0]['json']['data']\noutput = []\nfor item in new_items:\n  fileName = item['fileName']\n  abstract = item[\"abstract\"]\n  output.append({'json':{\n      \"fileName\": fileName,\n      \"abstract\": abstract,\n    }\n  })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -760,
+        400
+      ],
+      "id": "b376d195-1837-4853-a3af-c44bd0ebbeb7",
+      "name": "整理 Json"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "output = []\nfor item in items: \n  embedding = item['json']['data'][0][\"embedding\"]\n  output.append({\n        \"json\": {\n            \"embedding\": embedding\n        }\n    })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        500
+      ],
+      "id": "d749034d-9b7b-4d70-905f-454e03a58418",
+      "name": "整理 Json1"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/長照法規/長照法規檔案摘要.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        400
+      ],
+      "id": "18820127-ef87-4282-a5a1-66087e394e4a",
+      "name": "Read 摘要 json"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read 摘要 json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "整理 Json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to json File": {
+      "main": [
+        [
+          {
+            "node": "Write Files to Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge embedding vectors": {
+      "main": [
+        [
+          {
+            "node": "metadata +摘要+embedding vectors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "metadata +摘要+embedding vectors": {
+      "main": [
+        [
+          {
+            "node": "Convert to json File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OpenAI embeddimg model": {
+      "main": [
+        [
+          {
+            "node": "整理 Json1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理 Json": {
+      "main": [
+        [
+          {
+            "node": "Call OpenAI embeddimg model",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge embedding vectors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理 Json1": {
+      "main": [
+        [
+          {
+            "node": "Merge embedding vectors",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Read 摘要 json": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b6775c04-21d2-4d06-83e6-ccac8d108307",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc4d2ffaadbec050bef7ceddb84adaae0e987f159eb5cf6859d0d0e50935d512"
+  },
+  "id": "fp0GtbnCluhpB2J4",
+  "tags": []
+}

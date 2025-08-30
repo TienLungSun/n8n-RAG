@@ -1,0 +1,545 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "fileSelector": "/data/長照法規/長照法規1.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        -20
+      ],
+      "id": "abe2b02d-fab7-462f-9c07-1fad71271a50",
+      "name": "Read DB"
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        -20
+      ],
+      "id": "9d117f62-8ddf-4617-bee4-68566b454684",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json; // Assuming your JSON structure is the main output\n\n// Convert the JavaScript object to a JSON string\nconst jsonString = JSON.stringify(inputData);\n\n// Return the JSON string as a new property in the output item\nreturn [\n  {\n    json: {\n      json_string: jsonString\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        -20
+      ],
+      "id": "b00b1327-5dc2-44f8-9b7d-093461f66beb",
+      "name": "convert JS object into JSON string"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "import json\n\njson_string = items[0][\"json\"][\"json_string\"]\n\ndata = json.loads(json_string)\nextracted_data = []\n\n# Access the first (and only) dictionary in the outer list\nouter_dict = data\n\n# Access the list of dictionaries under the \"data\" key\ndata_list = outer_dict.get(\"data\", [])\n\nfor item in data_list:\n    fileName = item.get(\"fileName\")\n    abstract = item.get(\"abstract\")\n    #abstract = abstract[:10] #debug 用, 方便觀察\n    embedding = item.get(\"embedding\")\n    #embedding = embedding[:10] #debug 用, 方便觀察\n    extracted_data.append(\n      {\"fileName\": fileName,\n       \"abstract\": abstract,\n       \"embedding\": embedding})\nreturn extracted_data"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2180,
+        -20
+      ],
+      "id": "3d549481-e48b-43fa-85ba-f0a1997c2874",
+      "name": "改 json format2"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.filePath }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2980,
+        200
+      ],
+      "id": "86c40f8e-8798-4f68-9af6-542b2ad745a1",
+      "name": "Read documents"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        3160,
+        200
+      ],
+      "id": "aa11053f-1f44-4cf1-a0fe-de3f4b983ada",
+      "name": "Extract texts from File"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "# prompt 是 last itmes, 背景知識的檔案是 input1\nuser_prompt = items[-1][\"json\"][\"chatInput\"]\nremaining_items = items[:-1]\n\ninfo = \"\"\nfor item in remaining_items:\n  text = item['json'][\"text\"]\n  text = text.replace('\\n', '  ')  # 移除換行符 ('\\n')\n  text = text.replace('\\\"', '  ')  # 移除\" ('\\\"') 否則進LLM會報錯\n  info = info + text + \"  ,\"\n\nprompt = '''\n你是一位專精於臺灣長照法規的專家。請根據以下 **「背景知識」**，使用繁體中文回答使用者的問題。\n* 背景知識為與長照相關的法規條文，內容說明各項服務項目的規定與需求。\n* 若背景知識包含文字格式的表格，請正確解析表格的欄（column）與列（row）結構：\n  * **欄（column）** 通常代表「機構類別」\n  * **列（row）** 通常代表「服務項目類別」\n  * **欄與列交會的儲存格內容** 為該機構提供該服務項目的具體法規規範。\n* 回答時請清楚說明法規依據與其適用對象，若有必要可整理成條列式說明。\n\n---\n\n**背景知識：**\n'''\n\nprompt = prompt + \"{{\" + info + \"}}\"\n\nprompt = prompt + ''' \n\n**使用者的問題：**\n{{'''\n\nprompt = prompt + user_prompt + '''\n\n}}\n---\n'''\n \n\nreturn {\"prompt\": prompt }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        340
+      ],
+      "id": "de20fe5b-248d-4b78-bd95-555da8fbc7e8",
+      "name": "結合 prompt 與背景知識"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        3400,
+        340
+      ],
+      "id": "fe03e9e6-a78f-48bd-a0d4-96bb02217311",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "html",
+        "binaryPropertyName": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        4180,
+        340
+      ],
+      "id": "67098b90-5f5d-4750-8b12-c26b9051a3e3",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        1260,
+        360
+      ],
+      "id": "c82b251c-9f55-426a-92f0-50feaf25a316",
+      "name": "When chat message received",
+      "webhookId": "898a3c6d-cf87-45cd-b75d-3234f4a9371a"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2400,
+        200
+      ],
+      "id": "318ea691-3799-4ea7-9b18-e9e2e6bb37d6",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "import numpy as np\nfrom numpy.linalg import norm\n\ndef calculate_cosine_similarity(vec1, vec2):\n    dot_product = np.dot(vec1, vec2)\n    norm_vec1 = np.linalg.norm(vec1)\n    norm_vec2 = np.linalg.norm(vec2)\n  \n    if norm_vec1 == 0 or norm_vec2 == 0:\n        return 0\n    \n    cosine_sim = dot_product / (norm_vec1 * norm_vec2)\n    return cosine_sim\n\n#prompt 的 embedding vector 是 last item\nif(items[-1]['json']['text'] != 'prompt'):\n  raise ValueError(\"embedding vector 應該是 last item!\")\nelse:\n  prompt_embedding = items[-1]['json']['embedding']\n  new_items = items[:-1] #剩下的都是KB \n  \nout = [] \nfor idx in range(len(new_items)):\n    fileName = new_items[idx]['json']['fileName']\n    embedding = new_items[idx]['json']['embedding']\n    sim = calculate_cosine_similarity(prompt_embedding, embedding)\n    out.append({'json': {\n          \"fileName\": fileName,\n          \"similarity\": round(sim, 4)}\n        })\nsorted_out = sorted(out, key=lambda x: x[\"json\"][\"similarity\"], reverse=True) #依據 similarity 由大到小排序\nreturn sorted_out"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        200
+      ],
+      "id": "ce6cbfd0-508a-42d7-a802-1f342d8e578f",
+      "name": "計算 file abstract 與 prompt 相似度並排序"
+    },
+    {
+      "parameters": {
+        "content": "針對失智症照顧的團體家屋,其照顧人力比規定是多少?",
+        "height": 80,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1460,
+        520
+      ],
+      "typeVersion": 1,
+      "id": "0bd3b23b-cac1-4098-a6d6-50f5159d9e76",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        3800,
+        340
+      ],
+      "id": "3c1c0aaf-874e-4a84-88b5-3b2ae550c5ee",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "gemma3:27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        3600,
+        580
+      ],
+      "id": "444c5d80-5f99-428b-a228-33ddfa191329",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "9IEwoUHReN06saZF",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "fileName1 = items[0][\"json\"][\"fileName\"]\nfileName2 = items[1][\"json\"][\"fileName\"]\npath = \"/data/長照法規/\" \nreturn [\n  {\n     \"filePath\": path+fileName1\n  },\n  {\n     \"filePath\": path+fileName2\n  }\n]\n\n{\"fileNames\": fileNames }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        200
+      ],
+      "id": "2d104fac-bbcf-45f7-8707-6acd86aa456a",
+      "name": "Get file names"
+    },
+    {
+      "parameters": {
+        "content": "# 比較摘要的語意相似度, 讀取相似度高的檔案全文",
+        "height": 300,
+        "width": 760,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2540,
+        60
+      ],
+      "typeVersion": 1,
+      "id": "33906b59-b170-4031-a49a-7d710ebe9b01",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# prompt + files 送LLM",
+        "height": 280,
+        "width": 800,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3340,
+        240
+      ],
+      "typeVersion": 1,
+      "id": "4c6a1dff-9778-4acd-a3ae-c5c65b86f68d",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "# 讀取 abstract + embedding vectors",
+        "height": 280,
+        "width": 760
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1580,
+        -120
+      ],
+      "typeVersion": 1,
+      "id": "955fca85-f0a3-4730-8f8c-8420a62951b8",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer "
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\":  \"text-embedding-3-small\",\n  \"input\": \"{{ $json.chatInput }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1620,
+        220
+      ],
+      "id": "9f3beb9d-e173-4b7c-bb94-c68df2f5401a",
+      "name": "Call OpenAI embeddimg model"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "output = []\nfor item in items: \n  embedding = item['json']['data'][0][\"embedding\"]\n  #embedding = embedding[:10] #debug 用,方便觀察\n  output.append({\n        \"json\": {\n            \"text\": \"prompt\",\n            \"embedding\": embedding\n        }\n    })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        220
+      ],
+      "id": "48425dc3-6ddc-49fa-a702-5836f4af2643",
+      "name": "整理 Json1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3800,
+        580
+      ],
+      "id": "1d601f60-7981-4f52-8ab7-97b2d44dbb9f",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "6QMkj21UnAeMX74c",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Read DB": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "convert JS object into JSON string",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "convert JS object into JSON string": {
+      "main": [
+        [
+          {
+            "node": "改 json format2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "改 json format2": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read documents": {
+      "main": [
+        [
+          {
+            "node": "Extract texts from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract texts from File": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "結合 prompt 與背景知識",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "結合 prompt 與背景知識": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Read DB",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Call OpenAI embeddimg model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "計算 file abstract 與 prompt 相似度並排序",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "計算 file abstract 與 prompt 相似度並排序": {
+      "main": [
+        [
+          {
+            "node": "Get file names",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get file names": {
+      "main": [
+        [
+          {
+            "node": "Read documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OpenAI embeddimg model": {
+      "main": [
+        [
+          {
+            "node": "整理 Json1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理 Json1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "",
+  "meta": {
+    "instanceId": "dc4d2ffaadbec050bef7ceddb84adaae0e987f159eb5cf6859d0d0e50935d512"
+  },
+  "tags": []
+}
