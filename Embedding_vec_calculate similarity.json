@@ -1,0 +1,252 @@
+{
+  "name": "測試 embedding vec 計算文本相似度",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        240
+      ],
+      "id": "30304e5f-c310-4a56-a013-ae5b306c0eb8",
+      "name": "When clicking 'Test workflow'"
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://   :11434/api/embed",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "={\n    \"model\": \"chevalblanc/acge_text_embedding:latest\",\n    \"input\": [\"{{ $json.text }}\"]\n}\n"
+      },
+      "name": "Call Ollama Embedding API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        580,
+        240
+      ],
+      "id": "498c5120-349d-4d27-921a-f45706bc775a"
+    },
+    {
+      "parameters": {
+        "content": "## 輸入 3 段文本, 用 embedding vector計算文本的相似度",
+        "height": 80,
+        "width": 460
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -60,
+        400
+      ],
+      "typeVersion": 1,
+      "id": "5a98c4cb-846f-4e33-b1e9-7894c27af53f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "prompt",
+              "value": "針對失智症照顧的團體家屋, 其照顧人力比規定是多少?"
+            },
+            {
+              "name": "text1",
+              "value": "## 長期照顧服務人員資格認定範圍摘要 (衛部顧字第1121963104號)本函為衛生福利部針對長期照顧服務人員訓練認證繼續教育及登錄辦法第2條附件1所定各類長照服務人員資格認定範圍所發布的說明。主要目的是明確長期照顧服務人員養成教育與機構用人需求之間的銜接，並鼓勵年輕世代投入長照服務領域。**核心認定原則：**本函主要針對科系學程認定，以符合長期照顧服務法及其相關辦法之規定。主要認定範圍如下：1. **大學/科大相關科系：**    *   **主要細學類：** 必須屬於教育部大專校院學科標準分類下的「醫藥衛生及社會福利領域－社會福利學門－老年人及失能成人照顧學類（0921）」，包含「老年照顧服務細學類（09211）」及「失能者照顧細學類（09212）」。    *   **空白/不分學制細學類：** 如果主要細學類為空白，或屬於「不分學制細學類」，且列屬「老年人及失能成人照顧學類（0921）」，則可採認。    *   **105學年度前學科分類：** 針對105學年度以前，教育部未細分學科為「主要細學類」的情況，若「學類」或「細學類」列屬「老年人及失能成人照顧學類（0921）」，則可採認。2. **不同年度學科分類：**  若學生在不同年度修讀的學科分類不同，則以畢業年度所列的認定方式為準。3. **高中(職)學制：** 僅認列教育部輔導高級中等學校設立的「照顧服務科」。**重點說明：***   本函的認定範圍主要針對長期照顧服務人員的養成教育階段，確保學術背景符合實務需求。*   長期照顧服務法已於106年6月3日實施，並授權訂定相關的訓練認證辦法，明確規範了長期照顧服務人員的類型與資格。*   衛生福利部鼓勵年輕世代投入長期照顧服務領域，並希望透過明確的學程認定，促進人才的培育與引進。**總結：**本函的核心在於明確長期照顧服務人員養成教育的學科認定標準，以確保提供高品質的長照服務。教育部應協助轉知各所屬大專校院及高中(職)知悉此認定原則，並配合長期照顧服務法及其相關規定，共同推動長照服務的發展。"
+            },
+            {
+              "name": "text2",
+              "value": "## 長期照顧機構設立標準摘要 (第十一條附件二)本摘要整理「第十一條附件二 社區式長照機構設立標準表」之主要規定，涵蓋不同機構類型（日間照顧、家庭托顧、團體家屋、小規模多機能）在服務規模、設施設備及人員配置等方面的要求。**一、服務規模：***   **日間照顧：** 服務人數上限為 160 人，採單元照顧模式，每日同一時間服務人數不超過 120 人。單元照顧模式以 10-15 人為原則。*   **家庭托顧：** 每位服務人員照顧個案（包含失能家屬）總數不得超過 4 人。*   **團體家屋：** 服務對象為具行動力之失智症者，採單元照顧模式，每單元不超過 9 人，最多設 4 個單元。*   **小規模多機能：** 服務人數上限為 160 人，採單元照顧模式，每日同一時間服務人數不超過 120 人。**二、設施設備：***   **總樓地板面積：** 各機構依據規模計算，平均每人需有 6.6 - 16 平方公尺以上的空間。*   **休憩設備與寢室：** 皆不得設於地下樓層。小規模多機能及團體家屋的寢室，每人至少 7 平方公尺，每室最多 2 床，需有 80 公分以上寬度的門並與走廊相通。*   **衛浴設備：** 各機構需設有符合規格的衛浴設備，包含防滑措施、扶手、緊急呼叫系統等。至少要有適合乘坐輪椅者使用的設備。*   **日常活動場所：** 平均每人至少 4 平方公尺以上的空間，包含休閒交誼空間、多功能活動空間等。*   **廚房：** 各機構皆需維持清潔，並配置貯藏、冷藏、配膳、餐具清潔及食物烹煮/加熱設備。*   **其他：** 各機構皆需設置辦公空間、個案紀錄放置處，並可視需求設置會議室、醫事服務設備等。**三、人員配置：***   **社會工作人員/護理師(士)：** 每 30 人需配置 1 名，未滿 30 人則以 30 人計。負責社會工作或護理業務。*   **照顧服務員：**    *   **日間照顧/小規模多機能：** 照顧失能者每 10 人配 1 名，失智者每 6 人配 1 名，混合型每 8 人配 1 名。    *   **家庭托顧：** 每位服務人員僅能照顧 4 人。    *   **團體家屋：** 每 3 人配 1 名照顧服務員，未滿 3 人則以 3 人計。*   **其他：** 可依業務需要配置醫事人員、行政人員等。*   **具備多重資格之人力，得擇一計入配置。****重要備註：** 各機構在人員配置上，兼職人員需符合特定時數要求，並需視實際服務對象的需求調整人力配置。 具備多重資格之人力，得擇一計入配置。"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "輸入文本",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        140,
+        240
+      ],
+      "id": "6146a056-b11d-4eca-bd98-d9959499710c"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer "
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\":  \"text-embedding-3-small\",\n  \"input\": \"{{ $json.text }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        580,
+        20
+      ],
+      "id": "b913135b-5a53-4499-a676-135ca6a0e2a2",
+      "name": "Call OpenAI embeddimg model"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "output = []\ntext = items[0]['json'][\"prompt\"]\noutput.append({\n        \"json\": {\n            \"text\": text\n        }\n    })\n\ntext = items[0]['json'][\"text1\"]\noutput.append({\n        \"json\": {\n            \"text\": text\n        }\n    })\n\ntext = items[0]['json'][\"text2\"]\noutput.append({\n        \"json\": {\n            \"text\": text\n        }\n    })\nreturn output"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        240
+      ],
+      "id": "affd627d-3a8f-4aa1-be48-0b1a49812ed4",
+      "name": "整理 Json1"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "#cosine similarity 值 (範圍: -1 到 1)\n\nimport numpy as np\nfrom sklearn.metrics.pairwise import cosine_similarity\nimport matplotlib.pyplot as plt\n\ndef calculate_cosine_similarity(vec1, vec2):\n    # 方法1: 使用 numpy 手動計算\n    dot_product = np.dot(vec1, vec2)\n    norm_vec1 = np.linalg.norm(vec1)\n    norm_vec2 = np.linalg.norm(vec2)\n   \n    if norm_vec1 == 0 or norm_vec2 == 0:\n        return 0\n    \n    cosine_sim = dot_product / (norm_vec1 * norm_vec2)\n    return cosine_sim\n\ndef calculate_cosine_similarity_sklearn(vec1, vec2):\n    #使用 sklearn 計算 cosine similarity\n    vec1 = vec1.reshape(1, -1)\n    vec2 = vec2.reshape(1, -1)\n    return cosine_similarity(vec1, vec2)[0][0]\n\noutput=[]\n# 向量 B 是向量 A 的 2 倍，方向相同，所以相似度為 1.0\"\nv1 = np.array([1, 2, 3])\nv2 = np.array([2, 4, 6])  # vec_a 的 2 倍\nsim1 = calculate_cosine_similarity(v1, v2)\nsim2 = calculate_cosine_similarity_sklearn(v1, v2)\noutput.append({\n  \"similarity11\": round(sim1, 4),\n  \"similarity12\": round(sim2, 4),\n    })\n\n# 範例 2: 完全相同的向量\nv1 = np.array([1, 1, 1])\nv2 = np.array([1, 1, 1])\nsim1 = calculate_cosine_similarity(v1, v2)\nsim2 = calculate_cosine_similarity_sklearn(v1, v2)\noutput.append({\n  \"similarity21\": round(sim1, 4),\n  \"similarity22\": round(sim2, 4),\n    })\n\n# 範例 3: 正交向量，夾角 90 度，相似度為 0.0\nv1 = np.array([1, 0, 0])\nv2 = np.array([0, 1, 0])\nsim1 = calculate_cosine_similarity(v1, v2)\nsim2 = calculate_cosine_similarity_sklearn(v1, v2)\noutput.append({\n  \"similarity31\": round(sim1, 4),\n  \"similarity32\": round(sim2, 4),\n    })\n\n# 範例 4: 相反方向的向量，相似度為 -1.0\nv1 = np.array([1, 2, 3])\nv2 = np.array([-1, -2, -3])\nsim1 = calculate_cosine_similarity(v1, v2)\nsim2 = calculate_cosine_similarity_sklearn(v1, v2)\noutput.append({\n  \"similarity41\": round(sim1, 4),\n  \"similarity42\": round(sim2, 4),\n    })\n\n# 範例 5: 部分相似的向量，相似度介於 0 和 1 之間\nv1 = np.array([1, 2, 0])\nv2 = np.array([2, 1, 0])\nsim1 = calculate_cosine_similarity(v1, v2)\nsim2 = calculate_cosine_similarity_sklearn(v1, v2)\noutput.append({\n  \"similarity51\": round(sim1, 4),\n  \"similarity52\": round(sim2, 4),\n    })\n\n# 範例 6: 高維向量範例\nprint(\"=== 高維向量範例 ===\")\n# 相似的文件向量 (假設是詞頻向量)\nv1 = np.array([3, 2, 1, 0, 1, 2])  # 文件1的詞頻\nv2 = np.array([2, 3, 1, 0, 1, 1])  # 文件2的詞頻 (相似內容)\nv3 = np.array([0, 0, 0, 5, 4, 3])  # 文件3的詞頻 (不同主題)\n\nsim1 = calculate_cosine_similarity(v1, v2)\nsim2 = calculate_cosine_similarity(v1, v3)\nsim3 = calculate_cosine_similarity_sklearn(v1, v2)\nsim4 = calculate_cosine_similarity_sklearn(v1, v3)\noutput.append({\n  \"similarity61\": round(sim1, 4),\n  \"similarity62\": round(sim2, 4),\n  \"similarity63\": round(sim3, 4),\n  \"similarity64\": round(sim4, 4),\n    })\nreturn output\n\n'''相似度解釋\nprint(\"\\n=== Cosine Similarity 解釋 ===\")\nprint(\"• 1.0: 完全相似 (方向相同)\")\nprint(\"• 0.0: 不相關 (正交)\")\nprint(\"• -1.0: 完全相反 (方向相反)\")\nprint(\"• 0.8-1.0: 高度相似\")\nprint(\"• 0.5-0.8: 中等相似\")\nprint(\"• 0.0-0.5: 低度相似\")\nprint(\"• -0.5-0.0: 負相關\")\nprint(\"• -1.0--0.5: 強烈負相關\")\n'''"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        20
+      ],
+      "id": "6f5476dd-94d4-4ab7-93f8-0d3778a21dc3",
+      "name": "cosine similarity 值 (範圍: -1 到 1)"
+    },
+    {
+      "parameters": {
+        "content": "## 可單獨了解 cosine similarity",
+        "height": 100,
+        "width": 220
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        100,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "65561831-8f89-4a08-b675-5a2373d8177e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "import numpy as np\nfrom numpy.linalg import norm\n\ndef calculate_cosine_similarity(vec1, vec2):\n    dot_product = np.dot(vec1, vec2)\n    norm_vec1 = np.linalg.norm(vec1)\n    norm_vec2 = np.linalg.norm(vec2)\n  \n    if norm_vec1 == 0 or norm_vec2 == 0:\n        return 0\n    \n    cosine_sim = dot_product / (norm_vec1 * norm_vec2)\n    return cosine_sim\n\nv1 = items[0][\"json\"][\"data\"][0][\"embedding\"]\nreturn {\"a\": v1}\nv2 = items[1][\"json\"][\"data\"][0][\"embedding\"]\nv3 = items[2][\"json\"][\"data\"][0][\"embedding\"]\n\nsim12 = calculate_cosine_similarity(v1, v2)\nsim13 =calculate_cosine_similarity(v1, v3)\nreturn {\n  \"similarity 1-2\": round(sim12, 4),\n  \"similarity 1-3\": round(sim13, 4),\n  }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        20
+      ],
+      "id": "f3542a94-d1e9-4b8a-a537-998f0bc0f0af",
+      "name": "計算 cosine similarity"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "import numpy as np\nfrom numpy.linalg import norm\n\ndef calculate_cosine_similarity(vec1, vec2):\n    dot_product = np.dot(vec1, vec2)\n    norm_vec1 = np.linalg.norm(vec1)\n    norm_vec2 = np.linalg.norm(vec2)\n  \n    if norm_vec1 == 0 or norm_vec2 == 0:\n        return 0\n    \n    cosine_sim = dot_product / (norm_vec1 * norm_vec2)\n    return cosine_sim\n\nv1 = items[0][\"json\"][\"embeddings\"][0]\nv2 = items[1][\"json\"][\"embeddings\"][0]\nv3 = items[2][\"json\"][\"embeddings\"][0]\n\nsim12 = calculate_cosine_similarity(v1, v2)\nsim13 =calculate_cosine_similarity(v1, v3)\nreturn {\n  \"similarity 1-2\": round(sim12, 4),\n  \"similarity 1-3\": round(sim13, 4),\n  }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        240
+      ],
+      "id": "0e786ad8-bfda-4aa9-8665-13f88d0e33e9",
+      "name": "計算 cosine similarity1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "輸入文本",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Ollama Embedding API": {
+      "main": [
+        [
+          {
+            "node": "計算 cosine similarity1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "輸入文本": {
+      "main": [
+        [
+          {
+            "node": "整理 Json1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OpenAI embeddimg model": {
+      "main": [
+        [
+          {
+            "node": "計算 cosine similarity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理 Json1": {
+      "main": [
+        [
+          {
+            "node": "Call Ollama Embedding API",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call OpenAI embeddimg model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c9fd1d43-a07f-4e98-874f-78772aa9330c",
+  "meta": {
+    "instanceId": "dc4d2ffaadbec050bef7ceddb84adaae0e987f159eb5cf6859d0d0e50935d512"
+  },
+  "id": "DKQozZ6inVC88lgd",
+  "tags": []
+}

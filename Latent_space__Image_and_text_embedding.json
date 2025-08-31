@@ -1,0 +1,254 @@
+{
+  "name": "(Latent space) Image and text embedding",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        360
+      ],
+      "id": "78546539-7118-426b-9fcc-1ce5cad6ebab",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "content": "## 用 Jina 上的 clip 模型計算 image 與 text 的 embedding vectors",
+        "height": 120,
+        "width": 280
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        860,
+        280
+      ],
+      "typeVersion": 1,
+      "id": "257844f0-2989-4793-8b68-ee90a9f34108",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/2.jpg",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        140,
+        360
+      ],
+      "id": "d4699c03-0fc3-4e70-b7a2-10b65492b20d",
+      "name": "Read img"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.jina.ai/v1/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer "
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"model\": \"jina-clip-v2\",\n    \"input\":  [\n        {\"image\": \"{{ $json.img.json.data }}\"},\n        {\"text\": \"{{ $json.text1 }}\"},\n        {\"text\": \"{{ $json.text2 }}\"}\n    ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        440
+      ],
+      "id": "46de390f-8fc4-4984-8097-684b597820dd",
+      "name": "Call Jina to generate embeddings"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "'''\nInput\n{\"image\": \"{{ $json.data }}\"},\n{\"text\": \"......\"},\n{\"text\": \"......\"}\n\noutput\n[\n\"data\": [\n{\n\"index\":0,\n\"embedding\": [vector1]\n},\n{\n\"index\": 1,\n\"embedding\": [vector2]\n}\n...\n]\n'''\n\nimport numpy as np\nfrom itertools import combinations\n\n# 取得 API 回傳的 embedding 向量\nembeddings = items[0][\"json\"][\"data\"]\n\nvectors = []\n\n# 轉成純 Python list\nfor idx in range(len(embeddings)):\n    vec = list(embeddings[idx][\"embedding\"])  # 👈 加上 list()\n    vectors.append(vec)\n\n# 定義 cosine similarity\ndef cosine_similarity(vec1, vec2):\n    vec1 = np.array(vec1)\n    vec2 = np.array(vec2)\n    return float(np.dot(vec1, vec2) / (np.linalg.norm(vec1) * np.linalg.norm(vec2)))\n\n# 計算每一對向量的相似度\nresults = []\nfor (i1, v1), (i2, v2) in combinations(enumerate(vectors), 2):\n    sim = cosine_similarity(v1, v2)\n    results.append({\n        \"pair\": f\"{i1}-{i2}\",\n        \"similarity\": sim\n    })\n\n# 輸出結果\nreturn results"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        440
+      ],
+      "id": "27b28f0e-5852-4864-8ebb-36789e68d40c",
+      "name": "計算 embeddings 相似度"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7ee60962-638f-49ff-a3de-5bfcafecf542",
+              "name": "text1",
+              "value": "一位女生站在投影布幕前正在進行簡報中",
+              "type": "string"
+            },
+            {
+              "id": "8d71777b-26bb-4cc5-9c17-be286297b0fb",
+              "name": "text2",
+              "value": "一群人在沙灘上打排球, 太陽高掛天邊, 遠處群山聳立",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        140,
+        580
+      ],
+      "id": "4f0a0346-57d6-4734-9b87-1baa5e04e251",
+      "name": "輸入 texts"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        560,
+        440
+      ],
+      "id": "ad725e0c-19df-480b-8796-02c6a4d1c369",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "img = items[0]\ntext1 = items[1][\"json\"][\"text1\"]\ntext2 = items[1][\"json\"][\"text2\"]\nreturn {\"img\": img,\n        \"text1\": text1,\n        \"text2\": text2}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        440
+      ],
+      "id": "4a7ad957-29d6-43ff-ba5f-3aebfb17fab8",
+      "name": "整理 json"
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        320,
+        360
+      ],
+      "id": "ba0f28e1-8760-461c-a7df-4f68cb1a802e",
+      "name": "Convert to Base64 string"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read img",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "輸入 texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read img": {
+      "main": [
+        [
+          {
+            "node": "Convert to Base64 string",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Jina to generate embeddings": {
+      "main": [
+        [
+          {
+            "node": "計算 embeddings 相似度",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "輸入 texts": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "整理 json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理 json": {
+      "main": [
+        [
+          {
+            "node": "Call Jina to generate embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to Base64 string": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d83d1bb7-8dda-436c-9d90-a9480f6a6ae4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc4d2ffaadbec050bef7ceddb84adaae0e987f159eb5cf6859d0d0e50935d512"
+  },
+  "id": "kPJ2SufYzfDxOjB7",
+  "tags": []
+}
